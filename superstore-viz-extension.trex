@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest manifest-version="0.1" xmlns="http://www.tableau.com/xml/extension_manifest">
+  <worksheet-extension id="com.superstore.executive.vizext.v3" extension-version="1.0.3">
+    <default-locale>en_US</default-locale>
+    <name resource-id="name"/>
+    <description>Executive Sales &amp; Profitability Analytics Viz Extension for Tableau Desktop 2025.3 (Version 3)</description>
+    <author name="BI Engineering" email="bi-engineering@example.com" organization="Superstore Analytics" website="https://localhost:8767"/>
+    <min-api-version>1.11</min-api-version>
+    <source-location>
+      <url>http://localhost:8767/index.html</url>
+    </source-location>
+    <icon/>
+    <context-menu>
+      <configure-context-menu-item/>
+    </context-menu>
+    <encoding id="date">
+      <display-name>Order Date</display-name>
+      <role-spec>
+        <role-type>discrete-dimension</role-type>
+        <role-type>continuous-dimension</role-type>
+      </role-spec>
+      <fields max-count="1"/>
+    </encoding>
+    <encoding id="dimensions">
+      <display-name>Dimensions (Order ID, Region, Category, Sub-Category, Product)</display-name>
+      <role-spec>
+        <role-type>discrete-dimension</role-type>
+      </role-spec>
+      <fields max-count="5"/>
+    </encoding>
+    <encoding id="measures">
+      <display-name>Measures (Sales, Profit)</display-name>
+      <role-spec>
+        <role-type>continuous-measure</role-type>
+        <role-type>discrete-measure</role-type>
+      </role-spec>
+      <fields max-count="2"/>
+    </encoding>
+    <encoding id="detail">
+      <display-name>Additional Detail</display-name>
+      <role-spec>
+        <role-type>discrete-dimension</role-type>
+        <role-type>continuous-measure</role-type>
+      </role-spec>
+      <fields max-count="2"/>
+    </encoding>
+  </worksheet-extension>
+  <resources>
+    <resource id="name">
+      <text locale="en_US">Superstore Executive Analytics V3</text>
+    </resource>
+  </resources>
+</manifest>

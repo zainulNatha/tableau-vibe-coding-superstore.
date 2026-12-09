@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Superstore Executive Sales &amp; Profitability Dashboard V3</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Official Tableau Extensions API Library -->
+  <script src="https://cdn.jsdelivr.net/gh/tableau/extensions-api@main/lib/tableau.extensions.1.latest.min.js"></script>
+</head>
+<body>
+  <!-- Sticky Top Command Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-block">
+        <div class="brand-badge">BI</div>
+        <div class="brand-title">
+          <h1>Executive Sales &amp; Profitability Performance</h1>
+          <div class="brand-subtitle">
+            <span>Sample Superstore Analytics &middot; V3</span>
+            <span id="modeBadge" class="mode-pill warn"><span class="mode-dot"></span> Connecting to Tableau...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-controls">
+        <div class="filter-group">
+          <label for="filterYear">Order Year</label>
+          <select id="filterYear"><option value="ALL">All Years</option></select>
+        </div>
+        <div class="filter-group">
+          <label for="filterQuarter">Quarter</label>
+          <select id="filterQuarter">
+            <option value="ALL">All Quarters</option>
+            <option value="Q1">Q1</option>
+            <option value="Q2">Q2</option>
+            <option value="Q3">Q3</option>
+            <option value="Q4">Q4</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filterRegion">Region</label>
+          <select id="filterRegion"><option value="ALL">All Regions</option></select>
+        </div>
+        <div class="filter-group">
+          <label for="filterCategory">Category</label>
+          <select id="filterCategory"><option value="ALL">All Categories</option></select>
+        </div>
+        <div class="filter-group" style="justify-content:flex-end">
+          <label>&nbsp;</label>
+          <div style="display:flex;gap:5px">
+            <button id="btnResetFilters" class="btn" title="Clear all filters">Reset</button>
+            <button id="btnConfigure" class="btn btn-primary" title="Configure Tableau Field Mappings">Field Mapping</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Explicit Error & Diagnostic Banner (No silent mock substitution) -->
+  <div id="errorBanner" class="error-banner"></div>
+
+  <!-- Active Cross-Filter Pill Strip -->
+  <div id="activeFiltersBar" class="active-filters-bar"></div>
+
+  <!-- Main Responsive Executive Dashboard Grid -->
+  <main id="dashboardGrid" class="dashboard-grid">
+    <!-- Row 1: Executive KPI Cards with Interactive Sparklines -->
+    <section class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-meta">
+          <span class="kpi-label">Total Sales</span>
+          <span id="kpiSales" class="kpi-value">$0</span>
+          <span id="kpiSalesDelta" class="kpi-delta neutral">--</span>
+        </div>
+        <div id="sparkSales" class="kpi-spark"></div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-meta">
+          <span class="kpi-label">Total Profit</span>
+          <span id="kpiProfit" class="kpi-value">$0</span>
+          <span id="kpiProfitDelta" class="kpi-delta neutral">--</span>
+        </div>
+        <div id="sparkProfit" class="kpi-spark"></div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-meta">
+          <span class="kpi-label">Profit Margin</span>
+          <span id="kpiMargin" class="kpi-value">0.0%</span>
+          <span id="kpiMarginDelta" class="kpi-delta neutral">--</span>
+        </div>
+        <div id="sparkMargin" class="kpi-spark"></div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-meta">
+          <span class="kpi-label">Distinct Orders</span>
+          <span id="kpiOrders" class="kpi-value">0</span>
+          <span id="kpiOrdersDelta" class="kpi-delta neutral">--</span>
+        </div>
+        <div id="sparkOrders" class="kpi-spark"></div>
+      </div>
+    </section>
+
+    <!-- Row 2: Sales & Profit Trend + Regional Performance -->
+    <section class="row-split-60-40">
+      <article class="panel panel-trend">
+        <div class="panel-header">
+          <div class="panel-header-inline">
+            <span class="panel-title">Monthly Sales &amp; Profit Trajectory</span>
+            <span class="panel-subtitle">&mdash; Bars: Gross Sales &middot; Line: Net Profit (red = loss)</span>
+          </div>
+        </div>
+        <div id="trendChart" class="chart-container"></div>
+      </article>
+
+      <article class="panel panel-region">
+        <div class="panel-header">
+          <div class="panel-header-inline">
+            <span class="panel-title">Regional Performance</span>
+            <span class="panel-subtitle">&mdash; Click card to filter</span>
+          </div>
+        </div>
+        <div id="regionGrid" class="region-grid"></div>
+      </article>
+    </section>
+
+    <!-- Row 3: Monthly Seasonality Heatmap -->
+    <section class="panel panel-heatmap">
+      <div class="panel-header">
+        <div class="panel-header-inline">
+          <span class="panel-title">Monthly Seasonality Matrix</span>
+          <span class="panel-subtitle">&mdash; Click any month cell to isolate seasonal performance</span>
+        </div>
+        <div class="segmented-control">
+          <button class="active" data-hm-metric="sales">Sales ($)</button>
+          <button data-hm-metric="profit">Profit ($)</button>
+          <button data-hm-metric="margin">Margin (%)</button>
+        </div>
+      </div>
+      <div id="heatmapContainer" class="heatmap-wrapper"></div>
+    </section>
+
+    <!-- Row 4: Sub-Category Profitability + Product Investigation Table -->
+    <section class="row-split-45-55">
+      <article class="panel panel-subcat">
+        <div class="panel-header">
+          <div class="panel-header-inline">
+            <span class="panel-title">Sub-Category Profitability</span>
+            <span class="panel-subtitle">&mdash; Click bar to filter SKUs</span>
+          </div>
+          <div class="segmented-control">
+            <button class="active" data-sub-metric="profit">Profit ($)</button>
+            <button data-sub-metric="margin">Margin (%)</button>
+          </div>
+        </div>
+        <div id="subCatChart" class="chart-container chart-subcat"></div>
+      </article>
+
+      <article class="panel panel-products">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Product Investigation &amp; Margin Diagnostics</div>
+            <div class="panel-subtitle">Hover any product row for full SKU name &amp; metrics</div>
+          </div>
+          <div class="table-toolbar-inline">
+            <div class="segmented-control">
+              <button class="active" data-prod-tab="ALL">All SKUs</button>
+              <button data-prod-tab="BLEEDERS">Bleeders</button>
+              <button data-prod-tab="DRIVERS">Drivers</button>
+            </div>
+            <input id="productSearch" type="search" placeholder="Search SKU..." />
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <colgroup>
+              <col class="col-sku" />
+              <col class="col-sub" />
+              <col class="col-num" />
+              <col class="col-num" />
+              <col class="col-pct" />
+              <col class="col-status" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th data-sort="productName">Product Name</th>
+                <th data-sort="subCategory">Sub-Cat</th>
+                <th class="num" data-sort="sales">Sales</th>
+                <th class="num" data-sort="profit">Profit</th>
+                <th class="num" data-sort="margin">Margin</th>
+                <th data-sort="status">Status</th>
+              </tr>
+            </thead>
+            <tbody id="productTableBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- Floating Interactive Tooltip -->
+  <div id="vizTooltip" class="viz-tooltip"></div>
+
+  <!-- Tableau Field Mapping Configuration Modal -->
+  <div id="configModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h2>Tableau Summary Data Field Mapping</h2>
+      <p>Map the columns from your Tableau Viz Extension Marks card to the dashboard schema. Mandatory fields are marked with <strong>*</strong>.</p>
+      <div class="mapping-grid">
+        <label for="map_orderDate">Order Date *</label><select id="map_orderDate"></select>
+        <label for="map_orderId">Order ID *</label><select id="map_orderId"></select>
+        <label for="map_region">Region</label><select id="map_region"></select>
+        <label for="map_category">Category</label><select id="map_category"></select>
+        <label for="map_subCategory">Sub-Category</label><select id="map_subCategory"></select>
+        <label for="map_productName">Product Name</label><select id="map_productName"></select>
+        <label for="map_sales">Sales Measure *</label><select id="map_sales"></select>
+        <label for="map_profit">Profit Measure *</label><select id="map_profit"></select>
+      </div>
+      <div class="modal-actions">
+        <button id="btnCancelModal" class="btn">Cancel</button>
+        <button id="btnSaveModal" class="btn btn-primary">Save &amp; Reload</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data-adapter.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
